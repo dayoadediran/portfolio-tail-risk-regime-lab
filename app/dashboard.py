@@ -36,7 +36,7 @@ if not summary_path.exists():
 
 summary = json.loads(summary_path.read_text(encoding="utf-8"))
 cols = st.columns(4)
-cols[0].metric("Real Trading Days", f"{summary['real_market_days']:,}", f"{summary['date_start']} → {summary['date_end']}")
+cols[0].metric("Real Trading Days", f"{summary['real_market_days']:,}", f"{summary['date_start']}  to  {summary['date_end']}")
 cols[1].metric("Stress Scenarios Queried", f"{summary['n_stress_scenarios']:,}", "DuckDB Parquet Cube")
 
 bt = pd.DataFrame(summary["walk_forward_backtest"]).set_index("strategy")
