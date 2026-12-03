@@ -1,45 +1,46 @@
 # Portfolio Tail Risk, Market Regimes and Reverse Stress Testing
 
-Standard portfolio textbooks assume market returns follow a tidy bell curve and that government bonds always cushion stock losses. In actual crises like 2008, March 2020, and the 2022 inflation shock, both assumptions break down at the worst possible moment: rare crashes happen far more often than a bell curve predicts, risky assets fall together, and bonds can sell off alongside stocks.
+## Background
+Many textbook investment and bank risk models rely on two comforting ideas: daily market swings follow a smooth bell curve, and safe government bonds always rise when stocks fall. During real market crises (the 2008 financial crisis, the March 2020 COVID sell-off, and the 2022 inflation spike), both ideas fail right when investors need protection most. Extreme drops happen far more often than a bell curve expects, risky assets crash at the same time, and rising interest rates can push both stocks and bonds down together.
 
-This project investigates those failure points using **4,943 real daily trading sessions (`2007-04-12` to `2026-12-02`)** across **12 liquid ETFs** (US and international equities `SPY, QQQ, IWM, EFA, EEM`, Treasuries and corporate/high-yield bonds `TLT, IEF, LQD, HYG`, gold `GLD`, real estate `VNQ`, and commodities `DBC`) joined with Federal Reserve FRED daily macro series (`VIX` market fear index, 10-year and 2-year Treasury yields, and crude oil), paired with a **10,000,000-scenario monthly stress cube** fitted to that history and queried in DuckDB SQL.
+## Objective
+This project studies how portfolio risk actually behaves during crises and answers four practical questions:
+1. Can a statistical model spot when markets shift from calm periods into crisis periods in real time, and when did bonds stop protecting stocks?
+2. How badly do standard bell-curve models underestimate severe monthly crashes, and what actually breaks inside a 15%+ monthly portfolio loss?
+3. How do five different portfolio allocation strategies hold up over 18 years of real trading after transaction costs?
+4. Which daily bank risk model passes **Basel III** (international banking regulation) crash backtesting?
+
+## Data used (real vs calibrated simulation)
+- **Real market history:** **4,943 real daily trading sessions (`2007-04-12` to `2026-12-02`)** across **12 liquid Exchange-Traded Funds (ETFs, baskets of stocks, bonds, gold, real estate, and commodities)** (`SPY, QQQ, IWM, EFA, EEM, TLT, IEF, LQD, HYG, GLD, VNQ, DBC`), joined with Federal Reserve **FRED** daily macro indicators (the **VIX** stock-market fear index, 10-year and 2-year Treasury yields, and crude oil). All regime tracking, portfolio backtests, and bank risk backtests use strictly real historical data with zero peeking into the future.
+- **Calibrated 10M-scenario stress cube:** Because 20 years of history only contains a handful of severe crashes, I fitted fat-tailed crash distributions to the real 2007 to 2026 returns and generated **10,000,000 simulated monthly scenarios** stored in Parquet so rare joint crashes can be queried in DuckDB SQL.
+
+## Steps taken
+1. **Downloaded and aligned ~20 years of multi-asset market and macro data:** Joined daily prices across 12 ETFs with FRED interest rates and VIX volatility.
+2. **Detected market states and checked stock-bond correlation by era (real):** Fit a **3-state Hidden Markov Model (HMM, a model that groups market days into hidden Calm, Stress, and Crisis states based on volatility and correlation)** and tracked how stock-bond correlation shifted from 2008 through 2026.
+3. **Built a 10M-scenario crash simulator and ran a reverse stress test (calibrated):** Modeled extreme losses with **Extreme Value Theory (EVT, math specifically designed for rare extreme drops)** and linked assets with **Student-t copulas** (which allow multiple assets to crash together), then inspected every scenario where a 60/40 portfolio lost 15% or more in a month.
+4. **Ran an 18-year monthly walk-forward portfolio backtest (real):** Rebalanced five portfolio rules each month using only past data and paying **10 basis points (0.10%)** in trading costs.
+5. **Backtested three daily 99% Value-at-Risk models across 4,377 real trading days:** Checked which models stayed within Basel III banking breach limits.
 
 ---
 
-## 1. Detecting market regimes and the 2022 stock-bond flip (real 2007 to 2026 ETFs)
+## Key findings
 
-Markets do not sit in one steady volatility environment. I fit a **3-state Hidden Markov Model (HMM, a statistical model that infers unobservable market states from daily volatility and correlation)** on equity volatility, high-yield bond volatility, VIX, and stock-bond correlation:
-- **Calm (56.6% of days):** Average VIX **15.2**, S&P 500 (`SPY`) annualized volatility **10.3%**.
-- **Elevated Stress (34.1% of days):** Average VIX **22.3**, `SPY` volatility **19.2%**.
-- **Crisis / Panic (9.2% of days):** Average VIX **39.7**, `SPY` volatility **42.2%**, cleanly flagging 2008 to 2009, 2011 Euro debt, March 2020 COVID, and 2022 rate shocks.
-
-Auditing how stocks (`SPY`) and long-term Treasuries (`TLT`) moved together across eras reveals why traditional 60/40 portfolios hurt so badly in 2022: from 2008 through 2021, daily stock-bond correlation stayed strongly negative (**-0.481** to **-0.386**), meaning bonds reliably rose when stocks fell. During the 2022 to 2024 inflation and rate-hike cycle, correlation flipped positive to **+0.093**, so both halves of a 60/40 portfolio dropped simultaneously (**-20.8%** drawdown in 2022).
+### 1. Market regimes and the 2022 stock-bond flip (real 2007 to 2026 data)
+- **Three clear market states:** The HMM separated **Calm** days (56.6% of days, average VIX **15.2**, S&P 500 `SPY` yearly volatility **10.3%**), **Elevated Stress** days (34.1%, VIX **22.3**, `SPY` vol **19.2%**), and **Crisis** days (9.2%, VIX **39.7**, `SPY` vol **42.2%**), cleanly flagging 2008, March 2020, and 2022.
+- **Bonds stopped hedging stocks in 2022 to 2024:** **Correlation** runs from -1 (assets move in opposite directions) to +1 (assets move together). From 2008 to 2021, daily correlation between US stocks (`SPY`) and long Treasuries (`TLT`) stayed firmly negative (**-0.481** to **-0.386**), cushioning crashes. During the 2022 to 2024 rate hikes, correlation flipped positive to **+0.093**, causing both halves of a 60/40 portfolio to lose money together (**-20.8%** in 2022).
 
 <p align="center"><img src="outputs/charts/01_hmm_regimes_and_corr_flip.png" alt="3-State HMM Crisis Detection and 2022 to 2024 Stock-Bond Correlation Flip" width="740"></p>
 
----
-
-## 2. Why bell-curve models miss crashes: 10M-scenario EVT-Copula reverse stress test (calibrated simulation)
-
-A normal bell-curve model makes two dangerous shortcuts: it underestimates how extreme individual asset drops can get, and it assumes zero **tail dependence** (meaning assets stop crashing together at extreme lows). To measure the gap, I modeled each ETF's extreme 5% losses with **Extreme Value Theory (EVT, specifically the Generalized Pareto Distribution fitted to rare tail losses)** and linked the 12 assets using **Student-t copulas** (which capture simultaneous multi-asset crashes), then streamed **10,000,000 monthly scenarios** into Parquet for DuckDB queries:
-
-- **Joint crash risk more than doubled during crises.** Moving from Calm days (2,765 sessions) to Crisis days (451 sessions), the fitted Student-t degrees of freedom dropped in half from **11.06** to **5.64** (heavier joint tails), and lower-tail crash dependence between stocks (`SPY`) and high-yield bonds (`HYG`) rose from **0.150** to **0.364** (compared to **0.000** under a normal bell curve).
-- **Reverse stress testing a 15%+ monthly 60/40 drawdown.** A **reverse stress test** works backwards from a severe failure ("suppose 60/40 loses 15% or more in a single month") to inspect what caused it. Under Gaussian Normal, such a month appeared only **3 times in 3.33 million months**. Under Crisis Student-t + EVT, it happened **17,339 times** (average 60/40 loss **-20.5%**, driven by `SPY -37.2%` and `HYG -16.8%`, with simultaneous stock and bond losses in 14.3% of crashes). Inside those exact same 17,339 crash months, a **Regime-Aware Hierarchical Risk Parity** portfolio cut the average loss more than in half, from **-20.5%** to **-9.2%**.
+### 2. Why bell-curve models miss severe crashes (10M calibrated scenarios)
+- **Joint crashes intensify in crises:** Moving from Calm to Crisis days, lower-tail crash dependence between stocks (`SPY`) and high-yield bonds (`HYG`) more than doubled from **0.150** to **0.364** (while a normal bell curve assumes **0.000**).
+- **Reverse stress test (working backwards from a 15%+ monthly 60/40 loss):** A normal bell curve claimed a 15%+ monthly 60/40 loss happens only **3 times in 3.33 million months**. Under the Crisis EVT-Copula model, it happened **17,339 times** (average 60/40 loss **-20.5%**, driven by `SPY -37.2%` and `HYG -16.8%`). Inside those exact 17,339 crash months, a defensive **Regime-Aware Hierarchical Risk Parity** portfolio cut the average loss more than in half, to **-9.2%**.
 
 <p align="center"><img src="outputs/charts/02_evt_copula_10m_reverse_stress.png" alt="10M-Scenario EVT-Copula Tail Risk and Reverse Stress Test" width="740"></p>
 
----
+### 3. 18-year walk-forward portfolio comparison (real 2008 to 2026 returns, 10 bps cost)
+I compared five rules: classic **60/40** (60% stocks, 40% bonds), **Markowitz MVO** (the textbook risk-return optimizer), **HRP (Hierarchical Risk Parity, which groups similar assets into a tree so weights stay stable)**, **Min-CVaR** (directly minimizes average worst-case losses), and **Regime-Aware HRP** (shifts toward short Treasuries and gold whenever our live crisis indicator rises):
 
-## 3. 18-year walk-forward portfolio backtest (real 2008 to 2026 daily returns, 10 bps cost)
-
-Every month from 2008 to 2026, I rebalanced five portfolio rules strictly **walk-forward** (using only the prior 252 trading days and causal HMM crisis probabilities up to day `t - 1`, paying **10 basis points / 0.10%** trading cost on every dollar traded):
-- **60/40 Benchmark:** 60% US stocks, 40% Treasuries.
-- **Markowitz MVO (Mean-Variance Optimization):** Classic textbook optimizer that inverts historical covariance matrices.
-- **HRP (Hierarchical Risk Parity):** Clusters correlated assets into a tree before allocating risk so noisy correlations do not cause wild weight swings.
-- **Min-CVaR (95%):** Directly minimizes **Conditional Value-at-Risk (CVaR / Expected Shortfall, the average loss across the worst tail days)**.
-- **Regime-Aware HRP:** Adds a causal HMM crisis overlay on top of HRP, shifting toward short-duration Treasuries (`IEF`) and Gold (`GLD`) when crisis probability spikes.
-
-| Strategy (Real Walk-Forward, 10 bps Cost) | Annual Return (CAGR) | Ann. Volatility | Sharpe Ratio | Max Drawdown | Daily 99% CVaR | Annual Turnover | 2008 GFC | 2020 COVID | 2022 Rates |
+| Strategy (Real Walk-Forward, 10 bps Cost) | Yearly Return (CAGR) | Yearly Volatility | Sharpe (Return / Risk) | Worst Peak-to-Trough Drop | Daily Worst-1% Avg Loss (CVaR) | Yearly Turnover | 2008 Crash | 2020 COVID | 2022 Rates |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 60/40 Benchmark | **8.63%** | 11.07% | **0.780** | -28.03% | 2.87% | 32.4% | -19.49% | -10.58% | -20.82% |
 | Markowitz MVO | 7.22% | 12.55% | 0.575 | -22.70% | 2.99% | **497.9%** | -9.61% | -9.12% | -19.51% |
@@ -47,24 +48,16 @@ Every month from 2008 to 2026, I rebalanced five portfolio rules strictly **walk
 | Min-CVaR (95%) | 3.50% | **6.24%** | 0.561 | **-17.57%** | 1.61% | 184.8% | -2.14% | -5.21% | **-15.52%** |
 | **Regime-Aware HRP** | 4.32% | 6.41% | 0.674 | -20.28% | **1.52%** | 210.1% | **-1.26%** | **-4.97%** | -18.08% |
 
-**Honest tradeoff:** Over an 18-year US stock bull run, plain unlevered **60/40** delivered the highest total return (8.63%) and Sharpe (0.780), while Markowitz MVO showed why raw covariance inversion fails in practice (**498% annual turnover** and the highest volatility). **Regime-Aware HRP** improved on plain HRP across return, Sharpe, and tail risk, achieving the lowest daily 99% CVaR (**1.52%** vs **2.87%** for 60/40) and cutting 2008 GFC losses from **-19.5%** to **-1.3%**. Defensive risk-parity portfolios belong inside volatility-targeted or capital-constrained mandates rather than unlevered bull-market return contests.
+**Honest tradeoff:** Over a long 18-year US stock boom, plain **60/40** earned the highest yearly return (**8.63%**), while textbook Markowitz churned **498% annual turnover** (buying and selling nearly 5x the whole portfolio every year). **Regime-Aware HRP** beat plain HRP on return, Sharpe, and crash protection, cutting 2008 losses from **-19.5%** to **-1.3%** and achieving the lowest daily worst-1% loss (**1.52%** vs **2.87%** for 60/40). Defensive risk-parity rules fit capital-constrained or volatility-targeted portfolios rather than unlevered bull-market return contests.
 
 <p align="center"><img src="outputs/charts/03_walk_forward_portfolio_backtest.png" alt="18-Year Walk-Forward Portfolio Wealth and Drawdowns" width="740"></p>
 
----
-
-## 4. Basel III 99% daily VaR backtest (real 4,377 out-of-sample trading days)
-
-Bank regulators require daily **99% Value-at-Risk (VaR, the one-day loss threshold that should only be breached 1% of trading days, or ~2.5 times per year)** models to pass formal backtests:
-- **Kupiec POF test:** Checks whether the overall breach rate is close to 1.0%.
-- **Christoffersen test:** Checks whether breaches cluster back-to-back during crashes.
-- **Basel Traffic-Light Zones:** Over any 250-day year, 0 to 4 breaches is Green, 5 to 9 is Yellow, and **10+ is Red** (triggering mandatory capital penalties).
-
-Testing three daily VaR engines walk-forward on 60/40 from 2009 to 2026:
-- **Parametric Gaussian VaR failed badly:** It breached **2.17%** of days (95 breaches, Kupiec `p = 0.0000`) and suffered **17 breaches in a single 250-day year (RED zone)**.
-- **Historical Simulation VaR** passed Kupiec (**1.26%**, `p = 0.1009`, worst year 9 breaches = YELLOW) but had high average loss overshoot on breach days (**0.68%**).
-- **EWMA-Filtered EVT-GPD VaR** (combining **EWMA, an exponentially weighted moving average** volatility filter that reacts fast to new shocks, with fat-tailed EVT quantiles) passed Kupiec cleanly (**1.17%**, `p = 0.2845`, worst year **7 breaches** = YELLOW) and **cut average breach overshoot nearly in half to 0.36%**.
-- **Honest limit:** Even EWMA-EVT showed brief clustering (`Christoffersen p = 0.0003`) across the first three sudden gap-down days of March 2020. Because backward-looking EWMA volatility (`lambda = 0.94`) takes 2 to 4 days to adjust after an abrupt market gap, no backward-looking daily VaR filter can prevent clustering on day one of a crash. That exact weakness is why Basel III moved from VaR alone to Expected Shortfall plus stressed calibration.
+### 4. Basel III daily crash backtest (real 4,377 trading days)
+Banks must calculate daily **99% Value-at-Risk (VaR, a loss ceiling that actual daily losses should break only 1% of days, or ~2.5 times a year)**. Under Basel III traffic-light rules, 0 to 4 breaks in a 250-day year is Green, 5 to 9 is Yellow, and **10+ is Red** (triggering capital penalties):
+- **Normal Bell-Curve VaR failed badly:** Broke **2.17%** of days (95 breaks; statistical coverage check `Kupiec p = 0.0000`) and hit **17 breaks in one year (RED zone)**.
+- **Historical VaR** passed overall count (`1.26%`, `p = 0.1009`, worst year 9 breaks = YELLOW) but had large average overshoots on bad days (**0.68%**).
+- **EWMA-EVT VaR** (combining a fast-reacting **EWMA** volatility filter with fat-tailed EVT loss quantiles) passed coverage cleanly (**1.17%**, `p = 0.2845`, worst year **7 breaks** = YELLOW) and **cut average overshoot nearly in half to 0.36%**.
+- **Honest limit:** Even EWMA-EVT had three back-to-back breaks (`Christoffersen clustering p = 0.0003`) during the sudden opening gap-down days of March 2020, because any backward-looking volatility filter needs 2 to 4 days to catch up after a sudden shock. That is why bank regulators now pair VaR with **Expected Shortfall (average worst-day loss)** and stress testing.
 
 <p align="center"><img src="outputs/charts/04_basel_var_backtest.png" alt="Basel III 99% VaR Backtest: Gaussian vs Historical vs EWMA-EVT-GPD" width="740"></p>
 
