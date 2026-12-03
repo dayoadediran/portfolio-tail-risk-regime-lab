@@ -1,0 +1,4 @@
+engine,n_scenarios,var95_6040_pct,var99_6040_pct,cvar99_6040_pct,var999_6040_pct,cvar99_hrp_pct,cvar99_regime_hrp_pct,prob_6040_loss_gt15pct
+1_Gaussian_Normal,3333333,4.64,6.86,7.96,9.34,5.0,4.72,0.0
+2_Calm_StudentT_EVT,3333333,4.57,8.88,12.64,17.74,7.9,7.35,0.187
+3_Crisis_StudentT_EVT,3333334,5.99,11.97,17.06,24.45,10.89,9.95,0.52

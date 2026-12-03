@@ -1,0 +1,4 @@
+regime,share_of_days_pct,mean_spy_rv21_pct,mean_vix,mean_hyg_rv21_pct,mean_spy_tlt_corr,self_transition_prob
+0_Calm,56.6,10.28,15.24,4.34,-0.216,0.9902
+1_Elevated_Stress,34.1,19.2,22.32,8.89,-0.319,0.979
+2_Crisis_Panic,9.2,42.24,39.68,25.19,-0.444,0.98

@@ -1,0 +1,5 @@
+episode,trading_days,cum_ret_6040_pct,cum_ret_mvo_pct,cum_ret_hrp_pct,cum_ret_min_cvar_pct,cum_ret_regime_hrp_pct,ann_vol_6040_pct,ann_vol_regime_hrp_pct
+1_2008_GFC_Crash,146,-19.49,-0.99,-3.13,-5.57,-1.26,29.43,13.94
+2_2020_COVID_Shock,30,-10.58,-4.74,-6.9,-5.88,-4.97,38.69,19.86
+3_2022_Rate_Shock,209,-20.82,-11.23,-18.05,-15.52,-18.08,16.15,10.17
+4_2023_2026_Higher_Rates,983,54.32,70.56,31.74,20.75,29.84,10.34,6.59

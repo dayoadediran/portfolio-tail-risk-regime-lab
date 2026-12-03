@@ -1,0 +1,3 @@
+regime,n_days,student_t_df_nu,avg_pairwise_corr,spy_tlt_corr,spy_hyg_tail_dependence_lambda
+Calm_Regime,2765,11.06,0.2967,-0.1634,0.1501
+Crisis_Regime,451,5.64,0.293,-0.4696,0.3644

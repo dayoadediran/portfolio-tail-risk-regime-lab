@@ -1,0 +1,6 @@
+strategy,cagr_pct,ann_vol_pct,sharpe_ratio,sortino_ratio,max_drawdown_pct,calmar_ratio,daily_var99_pct,daily_cvar99_pct,annual_turnover_pct
+60_40,8.63,11.07,0.78,0.992,-28.03,0.308,1.99,2.87,32.4
+Markowitz_MVO,7.22,12.55,0.575,0.747,-22.7,0.318,2.23,2.99,497.9
+HRP,4.15,6.52,0.637,0.817,-20.07,0.207,1.11,1.66,180.7
+Min_CVaR,3.5,6.24,0.561,0.721,-17.57,0.199,1.09,1.61,184.8
+Regime_HRP,4.32,6.41,0.674,0.903,-20.28,0.213,1.12,1.52,210.1

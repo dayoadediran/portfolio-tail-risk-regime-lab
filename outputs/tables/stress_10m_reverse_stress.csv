@@ -1,0 +1,4 @@
+engine,extreme_crash_scenarios,avg_6040_ret_pct,avg_hrp_ret_pct,avg_regime_hrp_ret_pct,avg_spy_shock_pct,avg_tlt_shock_pct,avg_hyg_shock_pct,avg_gld_shock_pct,pct_simultaneous_stock_bond_crash
+1_Gaussian_Normal,3,-15.85,-7.34,-6.83,-25.38,-2.46,-8.97,-4.29,66.7
+2_Calm_StudentT_EVT,6248,-19.93,-8.01,-7.08,-33.47,0.52,-13.09,-2.6,16.6
+3_Crisis_StudentT_EVT,17339,-20.53,-10.36,-9.23,-37.22,6.24,-16.75,-2.27,14.3

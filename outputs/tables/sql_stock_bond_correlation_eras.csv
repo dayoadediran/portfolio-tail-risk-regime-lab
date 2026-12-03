@@ -1,0 +1,6 @@
+macro_era,trading_days,corr_spy_tlt,corr_spy_hyg,corr_spy_gld,avg_vix,avg_10s2s_spread_pct,avg_ust_10y_pct
+1_2008_2011_GFC_Euro,1009,-0.481,0.649,0.025,27.74,2.2,3.23
+2_2012_2019_Low_Inflation_QE,2012,-0.386,0.7,-0.055,15.23,1.2,2.26
+3_2020_2021_COVID_Stimulus,505,-0.402,0.816,0.157,24.46,0.84,1.17
+4_2022_2024_Inflation_Rate_Hike,753,0.093,0.757,0.162,19.37,-0.27,3.71
+5_2025_2026_Current,664,-0.015,0.574,0.231,18.94,0.45,4.48

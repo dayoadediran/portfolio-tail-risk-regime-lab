@@ -1,0 +1,4 @@
+var_model,trading_days,breaches,breach_rate_pct,target_rate_pct,kupiec_pof_pval,christoffersen_ind_pval,cond_coverage_pval,worst_250d_breaches,basel_worst_year_zone,avg_breach_overshoot_pct
+1_Parametric_Gaussian_VaR99,4377,95,2.17,1.0,0.0,0.0,0.0,17,RED,0.6
+2_Historical_Sim_VaR99,4377,55,1.26,1.0,0.1009,0.0,0.0,9,YELLOW,0.68
+3_EWMA_Filtered_EVT_GPD_VaR99,4377,51,1.17,1.0,0.2845,0.0003,0.0007,7,YELLOW,0.36
